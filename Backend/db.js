@@ -1,7 +1,5 @@
-// db.js — creates ONE connection pool to MySQL that the whole backend shares.
 const mysql = require('mysql2/promise');
 require('dotenv').config({ quiet: true });
-
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
   port: process.env.DB_PORT,
@@ -11,5 +9,5 @@ const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
 });
-
+// give pool to server.js
 module.exports = pool;
