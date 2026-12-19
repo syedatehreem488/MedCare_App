@@ -1,12 +1,10 @@
-// screens/LoginScreen.js — login form for an existing patient or caregiver
-// When the button is pressed, it sends email + password to the backend (POST /api/login).
-
 import { useState } from 'react';
 import {
   StyleSheet, Text, View, TextInput, TouchableOpacity,
   ActivityIndicator, ScrollView,
 } from 'react-native';
 import { API_URL } from '../config';
+import { saveToken } from '../tokenStorage';
 
 export default function LoginScreen({ navigation }) {
   const [role, setRole] = useState('patient');   // 'patient' or 'caregiver'
@@ -15,20 +13,24 @@ export default function LoginScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const logIn = async () => {
+  const logIn = async () => {  //runs when the user presses the Log In button
     setError('');
     setLoading(true);
     try {
       const response = await fetch(`${API_URL}/api/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role: role, email: email.trim(), password: password }),
+        body: JSON.stringify({ role: role, email: email.trim(), password: password }),  //converts JavaScript object into a JSON string
       });
       const json = await response.json();
       if (!response.ok) {
         setError(json.error || 'Something went wrong.');
         return;
       }
+
+      await saveToken(json.token);
+      console.log('Token saved:', json.token);
+      
       // Login worked: open the Home screen and pass the user's info (patient or caregiver) to it
       navigation.navigate('Home', { user: json.user });
     } catch (err) {

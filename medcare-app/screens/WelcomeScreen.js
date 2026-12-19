@@ -1,14 +1,12 @@
+//welcomescreen.js
 import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import {
-  StyleSheet, Text, View, TouchableOpacity, ActivityIndicator,
-  ScrollView,
-} from 'react-native';
+import {StyleSheet, Text, View, TouchableOpacity, ActivityIndicator,ScrollView,} from 'react-native';
 import { API_URL } from '../config';
 
 export default function WelcomeScreen({ navigation }) {
-  const [data, setData] = useState(null);      // what the server sends back
-  const [loading, setLoading] = useState(true); // are we still waiting?
+  const [data, setData] = useState(null);      // stores server updated response to data
+  const [loading, setLoading] = useState(true); // initially loading is true
   const [error, setError] = useState('');       // error message, if any
 
   // Ask the backend for the welcome data
@@ -16,11 +14,12 @@ export default function WelcomeScreen({ navigation }) {
     setLoading(true);
     setError('');
     try {
-      const response = await fetch(`${API_URL}/api/welcome`);
+      const response = await fetch(`${API_URL}/api/welcome`);   //app send get req to server
       const json = await response.json();
       if (!response.ok) throw new Error(json.error || 'Server error');
       setData(json);
-    } catch (err) {
+    } 
+    catch (err) {
       setError('Could not reach the server. Make sure the backend is running and the IP in config.js is correct.');
     } finally {
       setLoading(false);

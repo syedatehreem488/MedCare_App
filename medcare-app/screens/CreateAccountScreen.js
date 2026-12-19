@@ -1,6 +1,3 @@
-// screens/CreateAccountScreen.js — sign up form for a new patient or caregiver
-// When the button is pressed, it sends the form data to the backend (POST /api/register).
-
 import { useState } from 'react';
 import {
   StyleSheet, Text, View, TextInput, TouchableOpacity,
@@ -57,11 +54,11 @@ export default function CreateAccountScreen({ navigation }) {
       return;
     }
     setLoading(true);
-    try {
+    try {   //sending the registration data from the app to the backend
       const response = await fetch(`${API_URL}/api/register`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        headers: { 'Content-Type': 'application/json' },  //what format our request data is in 
+        body: JSON.stringify({  //converting into string
           role: role,
           full_name: fullName,
           phone: phone,
@@ -70,7 +67,7 @@ export default function CreateAccountScreen({ navigation }) {
           date_of_birth: role === 'patient' ? (dob.trim() || null) : null,
         }),
       });
-      const json = await response.json();
+      const json = await response.json();  //stores backend's response data
       if (!response.ok) {
         setError(json.error || 'Something went wrong.');
         return;
@@ -78,9 +75,11 @@ export default function CreateAccountScreen({ navigation }) {
       Alert.alert('Account created', 'You can now log in.', [
         { text: 'OK', onPress: () => navigation.navigate('Login') },
       ]);
-    } catch (err) {
+    } 
+    catch (err) {
       setError('Could not reach the server. Make sure the backend is running and the IP in config.js is correct.');
-    } finally {
+    } 
+    finally {
       setLoading(false);
     }
   };
