@@ -41,9 +41,7 @@ router.post('/mark-seen', checkLogin, async (req, res) => {
     if (req.user.role !== 'caregiver') {
       return res.status(403).json({ error: 'Only a caregiver can do this.' });
     }
-
-    await db.query('UPDATE alert SET is_seen = 1 WHERE caregiver_id = ?', [req.user.id]);
-
+    await db.query('UPDATE alert SET is_seen = 1 WHERE caregiver_id = ?', [req.user.id]);    //Marks alerts as seen
     res.json({ message: 'Alerts marked as seen' });
   } catch (err) {
     console.error('Mark seen error:', err.message);

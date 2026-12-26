@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { StyleSheet, Text, View, TextInput, TouchableOpacity } from 'react-native';
 import { API_URL } from '../config';
@@ -7,14 +6,13 @@ import { getToken } from '../tokenStorage';
 export default function EnterCodeScreen() {
   const [code, setCode] = useState('');
   const [relation, setRelation] = useState('');
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState('');    //Displays success or error message
 
-  const linkPatient = async () => {
+  const linkPatient = async () => {   //this function runs when the caregiver presses the Link button
     setMessage('');
     try {
-      // Get the saved login token
+      // Get the saved login token to know which caregiver is asking
       const token = await getToken();
-
       // Send the code to the backend
       const response = await fetch(`${API_URL}/api/care/use-code`, {
         method: 'POST',
@@ -25,7 +23,7 @@ export default function EnterCodeScreen() {
         body: JSON.stringify({ code: code.trim(), relation: relation.trim() }),
       });
 
-      const data = await response.json();
+      const data = await response.json();   //Converts the backend JSON response into a JavaScript object
 
       // Show an error if the request was not successful
       if (!response.ok) {
@@ -37,7 +35,8 @@ export default function EnterCodeScreen() {
       setMessage('Linked successfully!');
       setCode('');
       setRelation('');
-    } catch (err) {
+    } 
+    catch (err) {
       setMessage('Could not reach the server.');
     }
   };

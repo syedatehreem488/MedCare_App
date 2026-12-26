@@ -3,8 +3,8 @@ import {
   StyleSheet, Text, View, TextInput, TouchableOpacity,
   ActivityIndicator, ScrollView,
 } from 'react-native';
-import { API_URL } from '../config';
-import { saveToken } from '../tokenStorage';
+import { API_URL } from '../config';           //tells the frontend where the backend is running
+import { saveToken } from '../tokenStorage';   //function that saves the login token on the device
 
 export default function LoginScreen({ navigation }) {
   const [role, setRole] = useState('patient');   // 'patient' or 'caregiver'
@@ -13,30 +13,33 @@ export default function LoginScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const logIn = async () => {  //runs when the user presses the Log In button
+  const logIn = async () => {   //runs when the user presses the Log In button
     setError('');
     setLoading(true);
     try {
-      const response = await fetch(`${API_URL}/api/login`, {
+      const response = await fetch(`${API_URL}/api/login`, {    //frontend sends a request to the backend's login route
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },  //tells the backend that we are sending data in JSON format
         body: JSON.stringify({ role: role, email: email.trim(), password: password }),  //converts JavaScript object into a JSON string
       });
-      const json = await response.json();
+      const json = await response.json();   //The backend checks the login details and sends a response
+
       if (!response.ok) {
         setError(json.error || 'Something went wrong.');
         return;
       }
 
-      await saveToken(json.token);
+      await saveToken(json.token);   //save token(created by backend) on the device
       console.log('Token saved:', json.token);
       
       // Login worked: open the Home screen and pass the user's info (patient or caregiver) to it
       navigation.navigate('Home', { user: json.user });
-    } catch (err) {
+    } 
+    catch (err) {
       setError('Could not reach the server. Make sure the backend is running and the IP in config.js is correct.');
-    } finally {
-      setLoading(false);
+    } 
+    finally {
+      setLoading(false);   //spiner stops ,login process finished
     }
   };
 

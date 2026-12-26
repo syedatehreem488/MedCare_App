@@ -5,7 +5,7 @@ const checkLogin = require('../requireLogin');
 const canAccessPatient = require('../canAccessPatient');
 
 // Patient creates an invite code
-router.post('/make-code', checkLogin, async (req, res) => {
+router.post('/make-code', checkLogin,async (req, res) => {   //when patient presses the Make Invite Code button,the frontend sends a request to this route
   try {
     // Check if the user is a patient
     if (req.user.role !== 'patient') {
@@ -20,14 +20,13 @@ router.post('/make-code', checkLogin, async (req, res) => {
       'UPDATE patient SET invite_code = ?, code_expires = DATE_ADD(NOW(), INTERVAL 24 HOUR) WHERE patient_id = ?',
       [inviteCode, req.user.id]
     );
-
     res.json({ message: 'Code is ready', code: inviteCode });
-  } catch (err) {
+  } 
+  catch (err) {
     console.error('Make code error:', err.message);
     res.status(500).json({ error: 'Could not make a code.' });
   }
 });
-
 
  // Caregiver uses a code to link with a patient
 router.post('/use-code', checkLogin, async (req, res) => {
@@ -36,24 +35,21 @@ router.post('/use-code', checkLogin, async (req, res) => {
     if (req.user.role !== 'caregiver') {
       return res.status(403).json({ error: 'Only a caregiver can use a code.' });
     }
-
     const { code, relation } = req.body;
-
     // Check if the code was entered
     if (!code) {
       return res.status(400).json({ error: 'Please enter the code.' });
     }
-
     // Find the patient with this code and check if it is still valid
     const [patient] = await db.query(
       'SELECT patient_id FROM patient WHERE invite_code = ? AND code_expires > NOW()',
       [code]
     );
-
+    //if no patient found
     if (patient.length === 0) {
       return res.status(400).json({ error: 'Invalid or expired code' });
     }
-
+    //found the patient
     const patientId = patient[0].patient_id;
     const caregiverId = req.user.id;
 
@@ -66,23 +62,24 @@ router.post('/use-code', checkLogin, async (req, res) => {
     if (oldLink.length > 0 && oldLink[0].link_status === 'Active') {
       return res.status(409).json({ error: 'You are already linked with this patient.' });
     }
-
+    //if old relation exists
     if (oldLink.length > 0) {
       // Activate the old link again
       await db.query(
         'UPDATE care_link SET link_status = "Active", linked_on = NOW(), relation = ? WHERE patient_id = ? AND caregiver_id = ?',
         [relation || 'Caregiver', patientId, caregiverId]
       );
-    } else {
-      // Create a new link for the first time
+    } 
+    else {
+      //If no previous connection exists
       await db.query(
         'INSERT INTO care_link (patient_id, caregiver_id, relation, linked_on, link_status) VALUES (?, ?, ?, NOW(), "Active")',
         [patientId, caregiverId, relation || 'Caregiver']
       );
     }
-
     res.json({ message: 'Linked successfully' });
-  } catch (err) {
+  } 
+  catch (err) {
     console.error('Use code error:', err.message);
     res.status(500).json({ error: 'Could not link.' });
   }
@@ -91,7 +88,7 @@ router.post('/use-code', checkLogin, async (req, res) => {
  // Patient can see their caregivers list
 router.get('/my-caregivers', checkLogin, async (req, res) => {
   try {
-    // Check if the logged-in user is a patient
+    // Check if the logged in user is a patient
     if (req.user.role !== 'patient') {
       return res.status(403).json({ error: 'Only a patient can see this list.' });
     }
@@ -105,12 +102,12 @@ router.get('/my-caregivers', checkLogin, async (req, res) => {
     );
 
     res.json({ caregivers: caregivers });
-  } catch (err) {
+  } 
+  catch (err) {
     console.error('My caregivers error:', err.message);
     res.status(500).json({ error: 'Could not get the list.' });
   }
 });
-
 
  // Patient removes a caregiver from their care team
 router.post('/remove-caregiver', checkLogin, async (req, res) => {
@@ -119,19 +116,15 @@ router.post('/remove-caregiver', checkLogin, async (req, res) => {
     if (req.user.role !== 'patient') {
       return res.status(403).json({ error: 'Only a patient can remove a caregiver.' });
     }
-
     const { caregiverId } = req.body;
-
     // Check if a caregiver was selected
     if (!caregiverId) {
       return res.status(400).json({ error: 'Please choose a caregiver.' });
     }
-
     const [result] = await db.query(
       'UPDATE care_link SET link_status = "Removed" WHERE patient_id = ? AND caregiver_id = ? AND link_status = "Active"',
       [req.user.id, caregiverId]
     );
-
     // Check if any caregiver link was removed
     if (result.affectedRows === 0) {
       return res.status(404).json({ error: 'This caregiver is not in your care team.' });
@@ -143,7 +136,6 @@ router.post('/remove-caregiver', checkLogin, async (req, res) => {
     res.status(500).json({ error: 'Could not remove the caregiver.' });
   }
 });
-
 
  // Caregiver can see their patients list
 router.get('/my-patients', checkLogin, async (req, res) => {

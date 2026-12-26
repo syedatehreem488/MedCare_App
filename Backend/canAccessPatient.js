@@ -3,7 +3,7 @@ const db = require('./db');
 async function canAccessPatient(user, patientId) {
   // Patient can only see their own data
   if (user.role === 'patient') {
-    return user.id === Number(patientId);
+    return user.id === Number(patientId);   //returns true if patient is accessing its own info
   }
 
   // Caregiver can only see a linked patient

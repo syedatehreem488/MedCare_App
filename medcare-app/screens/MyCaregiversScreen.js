@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
 import { API_URL } from '../config';
@@ -54,7 +53,7 @@ export default function MyCaregiversScreen() {
         return;
       }
 
-      setCode(data.code);
+      setCode(data.code);   //save the code in the code state
     } 
     catch (err) {
       setMessage('Could not reach the server.');
@@ -66,7 +65,6 @@ export default function MyCaregiversScreen() {
     setMessage('');
     try {
       const token = await getToken();
-
       const response = await fetch(`${API_URL}/api/care/remove-caregiver`, {
         method: 'POST',
         headers: {
@@ -82,7 +80,6 @@ export default function MyCaregiversScreen() {
         setMessage(data.error || 'Something went wrong.');
         return;
       }
-
       // Refresh the list after removing a caregiver
       getCaregivers();
     } 

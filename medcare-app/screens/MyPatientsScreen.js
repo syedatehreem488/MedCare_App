@@ -24,7 +24,8 @@ export default function MyPatientsScreen() {
       }
 
       setPatients(data.patients);
-    } catch (err) {
+    } 
+    catch (err) {
       setMessage('Could not reach the server.');
     }
   };

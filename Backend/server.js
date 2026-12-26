@@ -14,11 +14,9 @@ app.use(express.json());  //Allows Express to read JSON data sent by the fronten
 
 app.use('/api/care', require('./routes/careTeam'));
 app.use('/api/alerts', require('./routes/alerts'));
-
 app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'MedCare API is running smoothly' });
 });
-
 app.get('/api/me', requireLogin, (req, res) => {
   res.json({ user: req.user });
 });
@@ -133,15 +131,17 @@ app.post('/api/login', async (req, res) => {  //Creates a POST route called /api
     if (!match) {
       return res.status(401).json({ error: 'Wrong password.' });
     }
-    const token = tokenMaker.sign(
+    //backend is createing a token for the user
+    const token = tokenMaker.sign(       //function to create a digitally signed token
       { id: user.id, role: roleName },
       process.env.SECRET_WORD,
       { expiresIn: '30d' }
     );
+    //Sending the token to frontend
     res.json({
       message: 'Login successful',
       user: { id: user.id, full_name: user.full_name, email: user.email, role: roleName },
-      token: token,
+      token: token,   
     });
   } catch (err) {
     console.error('Login error:', err.message);
