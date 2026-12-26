@@ -1,5 +1,3 @@
--- MedCare database. Tables follow the ERD from Lab 3.
-
 DROP DATABASE IF EXISTS medcare;
 CREATE DATABASE medcare;
 USE medcare;
@@ -12,7 +10,7 @@ CREATE TABLE patient (
   email          VARCHAR(100) NOT NULL UNIQUE,
   password_hash  VARCHAR(255) NOT NULL,
   date_of_birth  DATE,
-  grace_period   INT NOT NULL DEFAULT 30          -- minutes (15 to 60)
+  grace_period   INT NOT NULL DEFAULT 30          
 );
 
 CREATE TABLE caregiver (
@@ -23,7 +21,6 @@ CREATE TABLE caregiver (
   password_hash  VARCHAR(255) NOT NULL
 );
 
--- ---------- Link (the M:N relationship between patient and caregiver) ----------
 CREATE TABLE care_link (
   patient_id     INT NOT NULL,
   caregiver_id   INT NOT NULL,
@@ -35,7 +32,6 @@ CREATE TABLE care_link (
   FOREIGN KEY (caregiver_id) REFERENCES caregiver(caregiver_id) ON DELETE CASCADE
 );
 
--- ---------- Medicines and doses ----------
 CREATE TABLE medicine (
   medicine_id    INT AUTO_INCREMENT PRIMARY KEY,
   patient_id     INT NOT NULL,
@@ -76,7 +72,7 @@ CREATE TABLE alert (
   FOREIGN KEY (caregiver_id) REFERENCES caregiver(caregiver_id) ON DELETE CASCADE
 );
 
--- ---------- Sample data (fake passwords) ----------
+-- ---------- Sample data  ----------
 INSERT INTO patient (full_name, phone, email, password_hash, date_of_birth) VALUES
   ('Ahmed Raza',  '03001234567', 'ahmed@example.com',  'not-a-real-hash', '1955-03-12'),
   ('Nasreen Bibi','03007654321', 'nasreen@example.com','not-a-real-hash', '1960-08-25');
@@ -92,5 +88,4 @@ INSERT INTO medicine (patient_id, medicine_name, dosage, instructions, start_dat
   (1, 'Amlodipine', '1 tablet', 'At night',        '2026-10-01'),
   (2, 'Vitamin D',  '1 capsule','After lunch',     '2026-10-01');
 
-INSERT INTO dose_schedule (medicine_id, dose_time) VALUES
-  (1, '08:00:00'), (2, '21:00:00'), (3, '14:00:00');
+INSERT INTO dose_schedule (medicine_id, dose_time) VALUES (1, '08:00:00'), (2, '21:00:00'), (3, '14:00:00');
