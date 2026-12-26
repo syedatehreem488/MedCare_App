@@ -10,7 +10,9 @@ CREATE TABLE patient (
   email          VARCHAR(100) NOT NULL UNIQUE,
   password_hash  VARCHAR(255) NOT NULL,
   date_of_birth  DATE,
-  grace_period   INT NOT NULL DEFAULT 30          
+  grace_period   INT NOT NULL DEFAULT 30,
+  invite_code    CHAR(6) NULL DEFAULT NULL,
+  code_expires    DATETIME NULL DEFAULT NULL
 );
 
 CREATE TABLE caregiver (
