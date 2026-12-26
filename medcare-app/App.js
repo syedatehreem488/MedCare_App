@@ -14,6 +14,9 @@ import EditMedicineScreen from './screens/EditMedicineScreen';
 import MyCaregiversScreen from './screens/MyCaregiversScreen';
 import EnterCodeScreen from './screens/EnterCodeScreen';
 import MyPatientsScreen from './screens/MyPatientsScreen';
+import TodayScreen from './screens/TodayScreen';
+import MedicineHistoryScreen from './screens/MedicineHistoryScreen';
+import WeeklyAdherenceScreen from './screens/WeeklyAdherenceScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -72,6 +75,21 @@ export default function App() {
           name="MyPatients"
           component={MyPatientsScreen}
           options={{ title: 'My Patients' }}
+        />
+        <Stack.Screen
+          name="Today"
+          component={TodayScreen}
+          options={{ title: 'Today' }}
+        />
+        <Stack.Screen
+          name="MedicineHistory"
+          component={MedicineHistoryScreen}
+          options={{ title: 'Medicine History' }}
+        />
+        <Stack.Screen
+          name="WeeklyAdherence"
+          component={WeeklyAdherenceScreen}
+          options={{ title: 'Weekly Adherence' }}
         />
       </Stack.Navigator>
     </NavigationContainer>

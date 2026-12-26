@@ -81,6 +81,75 @@ app.get('/api/medicines/today', async (req, res) => {
   }
 });
 
+// Get previous dose history for a patient
+app.get('/api/medicines/history', async (req, res) => {
+  try {
+    const { patient_id } = req.query;
+    const patientId = Number(patient_id);
+
+    if (!patient_id || !Number.isInteger(patientId) || patientId <= 0) {
+      return res.status(400).json({ error: 'Please provide a valid patient_id.' });
+    }
+
+    const [history] = await pool.query(
+      `SELECT dose_log.log_id, medicine.medicine_name, medicine.dosage,
+              DATE_FORMAT(dose_log.due_datetime, '%Y-%m-%d') AS due_date,
+              DATE_FORMAT(dose_log.due_datetime, '%H:%i:%s') AS due_time,
+              dose_log.status
+       FROM dose_log
+       JOIN dose_schedule ON dose_schedule.schedule_id = dose_log.schedule_id
+       JOIN medicine ON medicine.medicine_id = dose_schedule.medicine_id
+       WHERE medicine.patient_id = ? AND dose_log.due_datetime < NOW()
+       ORDER BY dose_log.due_datetime DESC`,
+      [patientId]
+    );
+
+    res.json({ history });
+  } catch (err) {
+    console.error('Get medicine history error:', err.message);
+    res.status(500).json({ error: 'Could not get the medicine history.' });
+  }
+});
+
+// Get this week's dose totals for a patient
+app.get('/api/medicines/weekly-adherence', async (req, res) => {
+  try {
+    const { patient_id } = req.query;
+    const patientId = Number(patient_id);
+
+    if (!patient_id || !Number.isInteger(patientId) || patientId <= 0) {
+      return res.status(400).json({ error: 'Please provide a valid patient_id.' });
+    }
+
+    const [rows] = await pool.query(
+      `SELECT COUNT(*) AS totalScheduledDoses,
+              COALESCE(SUM(CASE WHEN dose_log.status = 'Taken' THEN 1 ELSE 0 END), 0) AS takenDoses,
+              COALESCE(SUM(CASE WHEN dose_log.status = 'Missed' THEN 1 ELSE 0 END), 0) AS missedDoses,
+              ROUND(
+                100.0 * COALESCE(SUM(CASE WHEN dose_log.status = 'Taken' THEN 1 ELSE 0 END), 0)
+                / NULLIF(COUNT(*), 0),
+                1
+              ) AS adherencePercentage
+       FROM dose_log
+       JOIN dose_schedule ON dose_schedule.schedule_id = dose_log.schedule_id
+       JOIN medicine ON medicine.medicine_id = dose_schedule.medicine_id
+       WHERE medicine.patient_id = ?
+         AND YEARWEEK(dose_log.due_datetime, 1) = YEARWEEK(CURDATE(), 1)`,
+      [patientId]
+    );
+
+    const weeklySummary = rows[0];
+    if (Number(weeklySummary.totalScheduledDoses) === 0) {
+      return res.json({ weeklySummary: null });
+    }
+
+    res.json({ weeklySummary });
+  } catch (err) {
+    console.error('Get weekly adherence error:', err.message);
+    res.status(500).json({ error: 'Could not get weekly adherence.' });
+  }
+});
+
 // Get medicines belonging to a patient
 app.get('/api/medicines', async (req, res) => {
   try {

@@ -27,6 +27,33 @@ export default function HomeScreen({ route, navigation }) {
       {!isCaregiver && (
         <TouchableOpacity
           style={styles.button}
+          onPress={() => navigation.navigate('Today', { user })}
+        >
+          <Text style={styles.buttonText}>Today</Text>
+        </TouchableOpacity>
+      )}
+
+      {!isCaregiver && (
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() => navigation.navigate('MedicineHistory', { user })}
+        >
+          <Text style={styles.buttonText}>Medicine History</Text>
+        </TouchableOpacity>
+      )}
+
+      {!isCaregiver && (
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() => navigation.navigate('WeeklyAdherence', { user })}
+        >
+          <Text style={styles.buttonText}>Weekly Adherence</Text>
+        </TouchableOpacity>
+      )}
+
+      {!isCaregiver && (
+        <TouchableOpacity
+          style={styles.button}
           onPress={() => navigation.navigate('MyCaregivers')}
         >
           <Text style={styles.buttonText}>My Care Team</Text>
