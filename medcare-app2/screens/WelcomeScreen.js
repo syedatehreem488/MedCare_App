@@ -1,4 +1,4 @@
-// App.js — MedCare welcome screen.
+// screens/WelcomeScreen.js - MedCare welcome screen.
 // When the screen opens, it calls our backend (/api/welcome).
 // The backend reads numbers from MySQL and sends them back as JSON.
 
@@ -44,7 +44,7 @@ export default function WelcomeScreen({navigation}) {
       <View style={styles.logo}>
         <Text style={styles.logoText}>+</Text>
       </View>
-      <Text style={styles.title}>Welcome to MedCare</Text>
+      <Text style={styles.title}>Welcome to MedCare</Text>{/* Welcome Message */}
       <Text style={styles.tagline}>
         {data ? data.tagline : 'Your medicine reminder and caregiver helper.'}
       </Text>
@@ -129,5 +129,5 @@ const styles = StyleSheet.create({
     width: '100%', paddingVertical: 16, borderRadius: 12, alignItems: 'center',
     borderWidth: 2, borderColor: '#1F6F78',
   },
-  secondaryText: { color: '#1F6F78', fontSize: 17, fontWeight: '600' },
+  secondaryText: { color: '#0a3434', fontSize: 17, fontWeight: '600' },
   });
