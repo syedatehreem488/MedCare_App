@@ -17,6 +17,7 @@ import MyPatientsScreen from './screens/MyPatientsScreen';
 import TodayScreen from './screens/TodayScreen';
 import MedicineHistoryScreen from './screens/MedicineHistoryScreen';
 import WeeklyAdherenceScreen from './screens/WeeklyAdherenceScreen';
+import AlertsScreen from './screens/AlertsScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -24,7 +25,6 @@ const Stack = createNativeStackNavigator();
 export default function App() {
   return (
     <NavigationContainer>
-      //tells React Navigation to open the Welcome screen first
       <Stack.Navigator initialRouteName="Welcome">
         <Stack.Screen
           name="Welcome"
@@ -75,6 +75,11 @@ export default function App() {
           name="MyPatients"
           component={MyPatientsScreen}
           options={{ title: 'My Patients' }}
+        />
+        <Stack.Screen
+          name="Alerts"
+          component={AlertsScreen}
+          options={{ title: 'Alerts' }}
         />
         <Stack.Screen
           name="Today"

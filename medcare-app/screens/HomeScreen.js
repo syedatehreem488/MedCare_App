@@ -1,8 +1,13 @@
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { removeToken } from '../tokenStorage';
 
 export default function HomeScreen({ route, navigation }) {
   const { user } = route.params;
   const isCaregiver = user.role === 'caregiver';
+    const logOut = async () => {
+    await removeToken();
+    navigation.popToTop();
+  };
 
   return (
     <View style={styles.container}>
@@ -77,8 +82,16 @@ export default function HomeScreen({ route, navigation }) {
           <Text style={styles.buttonText}>My Patients</Text>
         </TouchableOpacity>
       )}
+      {isCaregiver && (
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() => navigation.navigate('Alerts')}
+        >
+          <Text style={styles.buttonText}>Alerts</Text>
+        </TouchableOpacity>
+      )}
 
-      <TouchableOpacity style={styles.button} onPress={() => navigation.popToTop()}>
+      <TouchableOpacity style={styles.button} onPress={logOut}>
         <Text style={styles.buttonText}>Log out</Text>
       </TouchableOpacity>
     </View>
