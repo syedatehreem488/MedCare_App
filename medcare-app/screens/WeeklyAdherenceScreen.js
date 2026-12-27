@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { API_URL } from '../config';
+import { getToken } from '../tokenStorage';
 
 export default function WeeklyAdherenceScreen({ route }) {
   const { user } = route.params;
@@ -14,8 +15,10 @@ export default function WeeklyAdherenceScreen({ route }) {
     setError('');
 
     try {
+      const token = await getToken();
       const response = await fetch(
-        `${API_URL}/api/medicines/weekly-adherence?patient_id=${user.id}`
+        `${API_URL}/api/medicines/weekly-adherence?patient_id=${user.id}`,
+        { headers: { Authorization: `Bearer ${token}` } }
       );
       const data = await response.json();
 
