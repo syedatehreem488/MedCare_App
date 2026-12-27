@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { API_URL } from '../config';
+import { getToken } from '../tokenStorage';
 
 export default function MyMedicinesScreen({ route, navigation }) {
   const { user } = route.params;
@@ -14,7 +15,10 @@ export default function MyMedicinesScreen({ route, navigation }) {
     setError('');
 
     try {
-      const response = await fetch(`${API_URL}/api/medicines?patient_id=${user.id}`);
+      const token = await getToken();
+      const response = await fetch(`${API_URL}/api/medicines?patient_id=${user.id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       const data = await response.json();
 
       if (!response.ok) {

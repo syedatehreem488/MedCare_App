@@ -9,6 +9,7 @@ const pool = require('./db');   //run db.js
 const bcrypt = require('bcrypt');   // turns a password into a hash
 const tokenMaker = require('jsonwebtoken');
 const requireLogin = require('./requireLogin');
+const canAccessPatient = require('./canAccessPatient');
 
 const app = express();
 app.use(cors());          
@@ -48,7 +49,7 @@ app.get('/api/welcome', async (req, res) => {
 });
 
 // Get today's scheduled medicines for a patient
-app.get('/api/medicines/today', async (req, res) => {
+app.get('/api/medicines/today', requireLogin, async (req, res) => {
   try {
     const { patient_id } = req.query;
     const patientId = Number(patient_id);
@@ -57,15 +58,38 @@ app.get('/api/medicines/today', async (req, res) => {
       return res.status(400).json({ error: 'Please provide a valid patient_id.' });
     }
 
+    if (!(await canAccessPatient(req.user, patientId))) {
+      return res.status(403).json({ error: 'You are not allowed to access this patient.' });
+    }
+
+    await pool.query(
+      `INSERT INTO dose_log (schedule_id, due_datetime)
+       SELECT dose_schedule.schedule_id,
+              TIMESTAMP(CURDATE(), dose_schedule.dose_time)
+       FROM dose_schedule
+       JOIN medicine ON medicine.medicine_id = dose_schedule.medicine_id
+       WHERE medicine.patient_id = ?
+         AND medicine.start_date <= CURDATE()
+         AND (medicine.end_date IS NULL OR medicine.end_date >= CURDATE())
+         AND FIND_IN_SET(DATE_FORMAT(CURDATE(), '%a'), dose_schedule.days) > 0
+         AND NOT EXISTS (
+           SELECT 1
+           FROM dose_log
+           WHERE dose_log.schedule_id = dose_schedule.schedule_id
+             AND dose_log.due_datetime = TIMESTAMP(CURDATE(), dose_schedule.dose_time)
+         )`,
+      [patientId]
+    );
+
     const [schedule] = await pool.query(
       `SELECT medicine.medicine_name, medicine.dosage,
-              dose_schedule.dose_time, dose_schedule.schedule_id, dose_log.status
+              dose_schedule.dose_time, dose_schedule.schedule_id,
+              dose_log.log_id, dose_log.due_datetime, dose_log.status, dose_log.delay_count
        FROM medicine
        JOIN dose_schedule ON dose_schedule.medicine_id = medicine.medicine_id
        LEFT JOIN dose_log
          ON dose_log.schedule_id = dose_schedule.schedule_id
-        AND dose_log.due_datetime >= CURDATE()
-        AND dose_log.due_datetime < CURDATE() + INTERVAL 1 DAY
+        AND dose_log.due_datetime = TIMESTAMP(CURDATE(), dose_schedule.dose_time)
        WHERE medicine.patient_id = ?
          AND medicine.start_date <= CURDATE()
          AND (medicine.end_date IS NULL OR medicine.end_date >= CURDATE())
@@ -82,13 +106,17 @@ app.get('/api/medicines/today', async (req, res) => {
 });
 
 // Get previous dose history for a patient
-app.get('/api/medicines/history', async (req, res) => {
+app.get('/api/medicines/history', requireLogin, async (req, res) => {
   try {
     const { patient_id } = req.query;
     const patientId = Number(patient_id);
 
     if (!patient_id || !Number.isInteger(patientId) || patientId <= 0) {
       return res.status(400).json({ error: 'Please provide a valid patient_id.' });
+    }
+
+    if (!(await canAccessPatient(req.user, patientId))) {
+      return res.status(403).json({ error: 'You are not allowed to access this patient.' });
     }
 
     const [history] = await pool.query(
@@ -112,13 +140,17 @@ app.get('/api/medicines/history', async (req, res) => {
 });
 
 // Get this week's dose totals for a patient
-app.get('/api/medicines/weekly-adherence', async (req, res) => {
+app.get('/api/medicines/weekly-adherence', requireLogin, async (req, res) => {
   try {
     const { patient_id } = req.query;
     const patientId = Number(patient_id);
 
     if (!patient_id || !Number.isInteger(patientId) || patientId <= 0) {
       return res.status(400).json({ error: 'Please provide a valid patient_id.' });
+    }
+
+    if (!(await canAccessPatient(req.user, patientId))) {
+      return res.status(403).json({ error: 'You are not allowed to access this patient.' });
     }
 
     const [rows] = await pool.query(
@@ -151,13 +183,17 @@ app.get('/api/medicines/weekly-adherence', async (req, res) => {
 });
 
 // Get medicines belonging to a patient
-app.get('/api/medicines', async (req, res) => {
+app.get('/api/medicines', requireLogin, async (req, res) => {
   try {
     const { patient_id } = req.query;
     const patientId = Number(patient_id);
 
     if (!patient_id || !Number.isInteger(patientId) || patientId <= 0) {
       return res.status(400).json({ error: 'Please provide a valid patient_id.' });
+    }
+
+    if (!(await canAccessPatient(req.user, patientId))) {
+      return res.status(403).json({ error: 'You are not allowed to access this patient.' });
     }
 
     const [medicines] = await pool.query(
@@ -173,10 +209,11 @@ app.get('/api/medicines', async (req, res) => {
 });
 
 // Add a medicine for an existing patient
-app.post('/api/medicines', async (req, res) => {
+app.post('/api/medicines', requireLogin, async (req, res) => {
   try {
-    const { patient_id, medicine_name, dosage, instructions, start_date, end_date } = req.body || {};
+    const { patient_id, medicine_name, dosage, instructions, start_date, end_date, dose_time } = req.body || {};
     const patientId = Number(patient_id);
+    const doseTime = typeof dose_time === 'string' ? dose_time.trim() : '';
 
     if (
       !Number.isInteger(patientId) ||
@@ -186,11 +223,16 @@ app.post('/api/medicines', async (req, res) => {
       typeof dosage !== 'string' ||
       !dosage.trim() ||
       typeof start_date !== 'string' ||
-      !start_date.trim()
+      !start_date.trim() ||
+      !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(doseTime)
     ) {
       return res.status(400).json({
-        error: 'Please provide a valid patient_id, medicine_name, dosage and start_date.',
+        error: 'Please provide valid medicine details and a dose_time in HH:mm format.',
       });
+    }
+
+    if (!(await canAccessPatient(req.user, patientId))) {
+      return res.status(403).json({ error: 'You are not allowed to access this patient.' });
     }
 
     const [patients] = await pool.query(
@@ -201,11 +243,38 @@ app.post('/api/medicines', async (req, res) => {
       return res.status(404).json({ error: 'Patient not found.' });
     }
 
-    const [result] = await pool.query(
-      `INSERT INTO medicine (patient_id, medicine_name, dosage, instructions, start_date, end_date)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [patientId, medicine_name.trim(), dosage.trim(), instructions || null, start_date, end_date || null]
-    );
+    const connection = await pool.getConnection();
+    let result;
+    let transactionStarted = false;
+    try {
+      await connection.beginTransaction();
+      transactionStarted = true;
+
+      [result] = await connection.query(
+        `INSERT INTO medicine (patient_id, medicine_name, dosage, instructions, start_date, end_date)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [patientId, medicine_name.trim(), dosage.trim(), instructions || null, start_date, end_date || null]
+      );
+
+      await connection.query(
+        'INSERT INTO dose_schedule (medicine_id, dose_time) VALUES (?, ?)',
+        [result.insertId, doseTime]
+      );
+
+      await connection.commit();
+      transactionStarted = false;
+    } catch (err) {
+      if (transactionStarted) {
+        try {
+          await connection.rollback();
+        } catch (rollbackError) {
+          console.error('Add medicine transaction rollback error:', rollbackError.message);
+        }
+      }
+      throw err;
+    } finally {
+      connection.release();
+    }
 
     res.status(201).json({
       message: 'Medicine added successfully.',
@@ -219,7 +288,7 @@ app.post('/api/medicines', async (req, res) => {
 });
 
 // Update an existing medicine
-app.put('/api/medicines/:id', async (req, res) => {
+app.put('/api/medicines/:id', requireLogin, async (req, res) => {
   try {
     const medicineId = Number(req.params.id);
     const { medicine_name, dosage, instructions, start_date, end_date } = req.body || {};
@@ -240,11 +309,15 @@ app.put('/api/medicines/:id', async (req, res) => {
     }
 
     const [medicines] = await pool.query(
-      'SELECT medicine_id FROM medicine WHERE medicine_id = ?',
+      'SELECT medicine_id, patient_id FROM medicine WHERE medicine_id = ?',
       [medicineId]
     );
     if (medicines.length === 0) {
       return res.status(404).json({ error: 'Medicine not found.' });
+    }
+
+    if (!(await canAccessPatient(req.user, medicines[0].patient_id))) {
+      return res.status(403).json({ error: 'You are not allowed to access this patient.' });
     }
 
     await pool.query(
@@ -269,7 +342,7 @@ app.put('/api/medicines/:id', async (req, res) => {
 });
 
 // Delete an existing medicine
-app.delete('/api/medicines/:id', async (req, res) => {
+app.delete('/api/medicines/:id', requireLogin, async (req, res) => {
   try {
     const medicineId = Number(req.params.id);
 
@@ -278,11 +351,15 @@ app.delete('/api/medicines/:id', async (req, res) => {
     }
 
     const [medicines] = await pool.query(
-      'SELECT medicine_id FROM medicine WHERE medicine_id = ?',
+      'SELECT medicine_id, patient_id FROM medicine WHERE medicine_id = ?',
       [medicineId]
     );
     if (medicines.length === 0) {
       return res.status(404).json({ error: 'Medicine not found.' });
+    }
+
+    if (!(await canAccessPatient(req.user, medicines[0].patient_id))) {
+      return res.status(403).json({ error: 'You are not allowed to access this patient.' });
     }
 
     await pool.query(
