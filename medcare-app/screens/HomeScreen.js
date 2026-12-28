@@ -57,6 +57,15 @@ export default function HomeScreen({ route, navigation }) {
       )}
 
       {!isCaregiver && (
+        <TouchableOpacity 
+          style={styles.button} 
+          onPress={() => navigation.navigate('Reminders', { user })}
+        >
+          <Text style={styles.buttonText}>My Reminders</Text>
+        </TouchableOpacity>
+      )}
+
+      {!isCaregiver && (
         <TouchableOpacity
           style={styles.button}
           onPress={() => navigation.navigate('MyCaregivers')}
