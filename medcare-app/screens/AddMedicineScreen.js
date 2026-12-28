@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity } from 'react-native';
 import { API_URL } from '../config';
+import { getToken } from '../tokenStorage';
 
 export default function AddMedicineScreen({ route, navigation }) {
   const { user } = route.params;
@@ -9,6 +10,7 @@ export default function AddMedicineScreen({ route, navigation }) {
   const [instructions, setInstructions] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [doseTime, setDoseTime] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -16,15 +18,24 @@ export default function AddMedicineScreen({ route, navigation }) {
     setMessage('');
     setError('');
 
-    if (!medicineName.trim() || !dosage.trim() || !startDate.trim()) {
-      setError('Please enter the medicine name, dosage, and start date.');
+    if (!medicineName.trim() || !dosage.trim() || !startDate.trim() || !doseTime.trim()) {
+      setError('Please enter the medicine name, dosage, start date, and dose time.');
+      return;
+    }
+
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(doseTime.trim())) {
+      setError('Please enter the dose time in 24-hour HH:MM format.');
       return;
     }
 
     try {
+      const token = await getToken();
       const response = await fetch(`${API_URL}/api/medicines`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           patient_id: user.id,
           medicine_name: medicineName.trim(),
@@ -32,6 +43,7 @@ export default function AddMedicineScreen({ route, navigation }) {
           instructions: instructions.trim() || null,
           start_date: startDate.trim(),
           end_date: endDate.trim() || null,
+          dose_time: doseTime.trim(),
         }),
       });
       const data = await response.json();
@@ -47,6 +59,7 @@ export default function AddMedicineScreen({ route, navigation }) {
       setInstructions('');
       setStartDate('');
       setEndDate('');
+      setDoseTime('');
     } catch (err) {
       setError('Could not reach the server.');
     }
@@ -70,6 +83,14 @@ export default function AddMedicineScreen({ route, navigation }) {
         value={dosage}
         onChangeText={setDosage}
         placeholder="For example, 1 tablet"
+      />
+
+      <Text style={styles.label}>Dose time *</Text>
+      <TextInput
+        style={styles.input}
+        value={doseTime}
+        onChangeText={setDoseTime}
+        placeholder="24-hour format, for example 08:30"
       />
 
       <Text style={styles.label}>Instructions</Text>

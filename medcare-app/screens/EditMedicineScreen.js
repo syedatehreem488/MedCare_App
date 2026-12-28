@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity } from 'react-native';
 import { API_URL } from '../config';
+import { getToken } from '../tokenStorage';
 
 export default function EditMedicineScreen({ route, navigation }) {
   const { user, medicine } = route.params;
@@ -26,9 +27,13 @@ export default function EditMedicineScreen({ route, navigation }) {
     }
 
     try {
+      const token = await getToken();
       const response = await fetch(`${API_URL}/api/medicines/${medicine.medicine_id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           medicine_name: medicineName.trim(),
           dosage: dosage.trim(),
