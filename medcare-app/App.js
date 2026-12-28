@@ -4,6 +4,9 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import AlertsScreen from './screens/AlertsScreen';
+import RemindersScreen from './screens/RemindersScreen';
+
 import WelcomeScreen from './screens/WelcomeScreen';
 import CreateAccountScreen from './screens/CreateAccountScreen';
 import LoginScreen from './screens/LoginScreen';
@@ -17,11 +20,9 @@ import MyPatientsScreen from './screens/MyPatientsScreen';
 import TodayScreen from './screens/TodayScreen';
 import MedicineHistoryScreen from './screens/MedicineHistoryScreen';
 import WeeklyAdherenceScreen from './screens/WeeklyAdherenceScreen';
-import AlertsScreen from './screens/AlertsScreen';
+
 
 const Stack = createNativeStackNavigator();
-
-
 export default function App() {
   return (
     <NavigationContainer>
@@ -95,6 +96,11 @@ export default function App() {
           name="WeeklyAdherence"
           component={WeeklyAdherenceScreen}
           options={{ title: 'Weekly Adherence' }}
+        />
+        <Stack.Screen
+          name="Reminders"
+          component={RemindersScreen}
+          options={{ title: 'My Reminders' }}
         />
       </Stack.Navigator>
     </NavigationContainer>
